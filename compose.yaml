@@ -8,7 +8,7 @@ networks:
 
 services:
   ns1:
-    image: ubuntu/bind9:9.20-26.04_edge
+    image: ${BIND9_IMAGE}
     container_name: ns1
     restart: unless-stopped
     volumes:

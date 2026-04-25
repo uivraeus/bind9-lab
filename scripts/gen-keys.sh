@@ -7,8 +7,16 @@
 
 set -euo pipefail
 
-# Must match the image in compose.yaml.
-BIND9_IMAGE="ubuntu/bind9:9.20-26.04_edge"
+# Load BIND9_IMAGE (and any other vars) from the project-root .env file.
+# Docker Compose reads the same file automatically.
+ENV_FILE="$(cd "$(dirname "$0")/.." && pwd)/.env"
+# shellcheck source=../.env
+[[ -f "$ENV_FILE" ]] && source "$ENV_FILE"
+
+if [[ -z "${BIND9_IMAGE:-}" ]]; then
+    echo "ERROR: BIND9_IMAGE not set. Check .env in the project root."
+    exit 1
+fi
 
 CONF_DIR="$(cd "$(dirname "$0")/.." && pwd)/config"
 
