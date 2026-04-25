@@ -16,6 +16,21 @@ A reproducible local DNS lab using Docker Compose with:
 | ns1       | 172.28.0.2   | ns1.lab.internal    |
 | client    | 172.28.0.10  | client.lab.internal |
 
+## Prerequisites
+
+**Host machine:**
+- Docker and Docker Compose plugin
+- `bind9utils` — needed by `scripts/gen-keys.sh` to generate key material
+  ```bash
+  sudo apt-get install -y bind9utils   # Debian/Ubuntu
+  ```
+
+**Client container** — the `ubuntu:22.04` image does not include DNS tools; install them after first start:
+  ```bash
+  docker exec client apt-get update -qq && docker exec client apt-get install -y dnsutils
+  ```
+  Or add an `entrypoint` wrapper in `compose.yaml` to install on startup.
+
 ## Quick Start
 
 ```bash
