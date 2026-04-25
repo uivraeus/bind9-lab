@@ -1,0 +1,23 @@
+acl "labnet" {
+    172.28.0.0/24;
+    127.0.0.1;
+    ::1;
+};
+
+options {
+    directory "/var/cache/bind";
+
+    // Listen only on lab network + loopback
+    listen-on { 127.0.0.1; 172.28.0.2; };
+    listen-on-v6 { none; };
+
+    // Authoritative-only, no recursion
+    recursion no;
+    allow-query { labnet; };
+    allow-transfer { none; };
+
+    dnssec-validation no;
+
+    // Prevent version disclosure
+    version "not available";
+};

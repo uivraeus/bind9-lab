@@ -1,0 +1,16 @@
+$ORIGIN 0.28.172.in-addr.arpa.
+$TTL 60
+
+@   IN  SOA ns1.lab.internal. hostmaster.lab.internal. (
+            2026042501  ; serial
+            300         ; refresh
+            60          ; retry
+            604800      ; expire
+            60 )        ; negative TTL
+
+; Name server
+@       IN  NS  ns1.lab.internal.
+
+; PTR records
+2       IN  PTR ns1.lab.internal.
+10      IN  PTR client.lab.internal.
