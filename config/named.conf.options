@@ -20,4 +20,11 @@ options {
 
     // Prevent version disclosure
     version "not available";
+
+    // Session key is only needed for local dynamic updates (nsupdate -l).
+    // This lab uses explicit TSIG keys, so suppress the session key entirely.
+    session-keyfile none;
+
+    // Pebble manages the process; no PID file needed.
+    pid-file none;
 };
