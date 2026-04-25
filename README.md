@@ -38,7 +38,7 @@ disposable container using the same image as `ns1`.
 ./lab-up.sh
 
 # 2. Verify
-docker exec ns1 rndc status
+docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf status
 docker exec ns1 named-checkconf /etc/bind/named.conf
 ```
 
@@ -71,10 +71,10 @@ docker exec client dig @172.28.0.2 lab.internal NS +tcp
 ## rndc Management (from ns1)
 
 ```bash
-docker exec ns1 rndc status
-docker exec ns1 rndc reload
-docker exec ns1 rndc flush
-docker exec ns1 rndc zonestatus lab.internal
+docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf status
+docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf reload
+docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf flush
+docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf zonestatus lab.internal
 ```
 
 ## Logs
