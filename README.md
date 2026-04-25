@@ -20,10 +20,10 @@ A reproducible local DNS lab using Docker Compose with:
 
 **Host machine:**
 - Docker and Docker Compose plugin
-- `bind9` and `bind9utils` — needed by `scripts/gen-keys.sh` to generate key material
-  ```bash
-  sudo apt-get install -y bind9 bind9utils   # Debian/Ubuntu
-  ```
+- `openssl` — used by `scripts/gen-keys.sh` to generate the TSIG key secret (available on virtually every Linux/macOS host; no additional install needed)
+
+No `bind9` or `bind9utils` packages are required on the host — `rndc-confgen` runs inside a
+disposable container using the same image as `ns1`.
 
 **Client container** — the `ubuntu:22.04` image does not include DNS tools; install them after first start:
   ```bash

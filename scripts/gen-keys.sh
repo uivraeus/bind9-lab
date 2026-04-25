@@ -2,25 +2,39 @@
 # gen-keys.sh — generate TSIG and rndc key files for the lab.
 # Run once from the project root before 'docker compose up'.
 # Output files are in .gitignore and must NOT be committed.
+#
+# Prerequisites: docker, openssl  (no host bind9/bind9utils required)
 
 set -euo pipefail
 
+# Must match the image in compose.yaml.
+BIND9_IMAGE="ubuntu/bind9:9.20-26.04_edge"
+
 CONF_DIR="$(cd "$(dirname "$0")/.." && pwd)/config"
-if ! command -v tsig-keygen >/dev/null 2>&1; then
-    echo "ERROR: 'tsig-keygen' not found. Install package 'bind9'."
+
+if ! command -v docker >/dev/null 2>&1; then
+    echo "ERROR: 'docker' not found in PATH."
     exit 1
 fi
-if ! command -v rndc-confgen >/dev/null 2>&1; then
-    echo "ERROR: 'rndc-confgen' not found. Install package 'bind9utils'."
+if ! command -v openssl >/dev/null 2>&1; then
+    echo "ERROR: 'openssl' not found in PATH."
     exit 1
 fi
 
 # ── TSIG key ────────────────────────────────────────────────────────────────
+# tsig-keygen is not shipped in the rock image; generate an equivalent key
+# block with openssl rand + shell heredoc (same format, same algorithm).
 TSIG_FILE="$CONF_DIR/tsig.key"
 if [[ -f "$TSIG_FILE" ]]; then
     echo "TSIG key already exists: $TSIG_FILE  (skipping)"
 else
-    tsig-keygen -a hmac-sha256 tsig-update-key > "$TSIG_FILE"
+    SECRET="$(openssl rand -base64 32)"
+    cat > "$TSIG_FILE" <<EOF
+key "tsig-update-key" {
+    algorithm hmac-sha256;
+    secret "$SECRET";
+};
+EOF
     echo "Generated: $TSIG_FILE"
 fi
 # Bind reads this file as an unprivileged user inside the container.
@@ -33,8 +47,15 @@ RNDC_CONF_FILE="$CONF_DIR/rndc.conf"
 if [[ -s "$RNDC_KEY_FILE" ]]; then
     echo "rndc key already exists: $RNDC_KEY_FILE  (skipping)"
 else
-    # Write the named-compatible key block directly.
-    rndc-confgen -a -A hmac-sha256 -k rndc-key -c "$RNDC_KEY_FILE" >/dev/null 2>&1
+    # rndc-confgen -a writes a named-compatible key block to the -c path.
+    # Mount CONF_DIR at /conf so the container can write the output file.
+    # --user ensures the file is owned by the current host user.
+    docker run --rm \
+        --user "$(id -u):$(id -g)" \
+        -v "$CONF_DIR:/conf" \
+        --entrypoint /usr/sbin/rndc-confgen \
+        "$BIND9_IMAGE" \
+        -a -A hmac-sha256 -k rndc-key -c /conf/rndc.key >/dev/null 2>&1
 
     # Write a minimal rndc.conf that references the same key
     cat > "$RNDC_CONF_FILE" <<RNDC
