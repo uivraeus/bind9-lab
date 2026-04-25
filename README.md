@@ -127,3 +127,65 @@ lab-down.sh                    # stop helper
 - Add more hosts by appending A/PTR records to zone files and updating the serial.
 - Add a secondary (`ns2`) by defining a `slaves` zone and mirroring the compose service pattern.
 - Extend the `update-policy` to grant additional record types as needed.
+
+---
+
+## Appendix: Dynamic Update Authentication — Session Key vs Explicit TSIG
+
+BIND supports two mechanisms for authenticating dynamic DNS updates. This lab uses
+explicit TSIG; the session key mechanism is explicitly suppressed in
+`named.conf.options`. This appendix explains why.
+
+### Session key (`nsupdate -l`) — suppressed here
+
+When a zone has an `update-policy` statement, BIND auto-generates a random HMAC key
+at startup and writes it to `session.key` (default: `/run/named/session.key`).
+Any process that can read that file can call `nsupdate -l` without presenting a key
+explicitly — BIND trusts it because filesystem access implies co-location.
+
+Typical `named.conf.local` for this pattern:
+```
+zone "example.internal" {
+    type master;
+    update-policy { grant local-ddns zonesub ANY; };
+};
+```
+
+Typical update call:
+```bash
+nsupdate -l <<EOF
+update add web.example.internal 60 A 192.168.1.20
+send
+EOF
+```
+
+This only works when the update client and named **share a filesystem** — e.g. an ISC
+DHCP server running on the same host as named. The moment the client is in a separate
+container or on a separate host, it cannot read `session.key` and this mechanism fails.
+
+In this lab `session-keyfile none` suppresses session key generation entirely, which
+also eliminates the `couldn't mkdir //run/named` permission warnings that would
+otherwise appear because the rock image runs named without write access to `/run`.
+
+### Explicit TSIG key (`nsupdate -k`) — used here
+
+A pre-shared HMAC key is generated once with `tsig-keygen`, distributed to both named
+and the update client as a file, and referenced by name in `update-policy`:
+
+```
+update-policy {
+    grant tsig-update-key name *.lab.internal. A TXT;
+};
+```
+
+The client signs each update request with the key:
+```bash
+nsupdate -k /etc/bind/conf.d/tsig.key <<EOF
+update add web.lab.internal 60 A 172.28.0.20
+send
+EOF
+```
+
+Because authentication is cryptographic rather than filesystem-based, this works
+across **any network boundary** — separate containers, separate hosts, or remote
+clients. It is the correct mechanism for any containerised or distributed deployment.
