@@ -11,6 +11,7 @@ echo "==> Starting lab..."
 docker compose -f "$SCRIPT_DIR/compose.yaml" up -d
 
 echo ""
+echo "Key files are auto-generated if missing (idempotent)."
 echo "Lab is up. Useful commands:"
 echo "  docker compose logs -f ns1"
 echo "  docker exec -it client bash"

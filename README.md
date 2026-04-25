@@ -3,7 +3,7 @@
 A reproducible local DNS lab using Docker Compose with:
 
 - Deterministic container IPs on a dedicated `172.28.0.0/24` bridge network
-- One authoritative BIND 9.18 server (`ns1` at `172.28.0.2`)
+- One authoritative BIND 9.20 server (`ns1` at `172.28.0.2`)
 - One client container (`client` at `172.28.0.10`)
 - TSIG-secured dynamic updates via `nsupdate`
 - `rndc` management channel
@@ -20,9 +20,9 @@ A reproducible local DNS lab using Docker Compose with:
 
 **Host machine:**
 - Docker and Docker Compose plugin
-- `bind9utils` — needed by `scripts/gen-keys.sh` to generate key material
+- `bind9` and `bind9utils` — needed by `scripts/gen-keys.sh` to generate key material
   ```bash
-  sudo apt-get install -y bind9utils   # Debian/Ubuntu
+  sudo apt-get install -y bind9 bind9utils   # Debian/Ubuntu
   ```
 
 **Client container** — the `ubuntu:22.04` image does not include DNS tools; install them after first start:
@@ -34,13 +34,10 @@ A reproducible local DNS lab using Docker Compose with:
 ## Quick Start
 
 ```bash
-# 1. Generate TSIG and rndc keys (once)
-./scripts/gen-keys.sh
-
-# 2. Bring the lab up
+# 1. Bring the lab up (also generates TSIG/rndc keys idempotently)
 ./lab-up.sh
 
-# 3. Verify
+# 2. Verify
 docker exec ns1 rndc status
 docker exec ns1 named-checkconf /etc/bind/named.conf
 ```
@@ -84,10 +81,11 @@ docker exec ns1 rndc zonestatus lab.internal
 
 ```bash
 docker compose logs -f ns1
-# or inside container:
-docker exec ns1 tail -f /var/log/named/named.log
-docker exec ns1 tail -f /var/log/named/query.log
 ```
+
+`named` runs with `-g`, so logs are emitted to container stderr/stdout.
+On the `ubuntu/bind9:9.20-26.04_edge` rock image, this is the default service behavior;
+no `command` override is required in `compose.yaml`.
 
 ## Tear Down
 

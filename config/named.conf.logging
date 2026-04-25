@@ -1,6 +1,6 @@
 logging {
     channel default_log {
-        file "/var/log/named/named.log" versions 3 size 5m;
+        stderr;
         severity dynamic;
         print-time yes;
         print-severity yes;
@@ -8,9 +8,11 @@ logging {
     };
 
     channel query_log {
-        file "/var/log/named/query.log" versions 3 size 5m;
+        stderr;
         severity info;
         print-time yes;
+        print-severity yes;
+        print-category yes;
     };
 
     category default { default_log; };

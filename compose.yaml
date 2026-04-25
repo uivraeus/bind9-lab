@@ -8,10 +8,9 @@ networks:
 
 services:
   ns1:
-    image: ubuntu/bind9:9.18-22.04_beta
+    image: ubuntu/bind9:9.20-26.04_edge
     container_name: ns1
     restart: unless-stopped
-    command: ["-u", "bind", "-g"]
     volumes:
       - ./config/named.conf:/etc/bind/named.conf:ro
       - ./config:/etc/bind/conf.d:ro
