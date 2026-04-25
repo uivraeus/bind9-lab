@@ -28,6 +28,7 @@ services:
     entrypoint: ["/bin/sleep", "infinity"]
     volumes:
       - ./scripts:/scripts:ro
+      - ./config:/etc/bind/conf.d:ro
     networks:
       dnslab:
         ipv4_address: 172.28.0.10
