@@ -55,6 +55,19 @@ docker exec -it client bash
 /scripts/nsupdate-del.sh web 172.28.0.20
 ```
 
+**Note on zone file persistence:** Dynamic updates are applied immediately in memory and
+logged to the zone journal (`.jnl` files under `bind_journal` volume), so DNS queries see
+them instantly. However, changes are not always flushed back to the text zone files
+(`zones/db.*`) immediately. To sync journal changes to zone files:
+
+```bash
+docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf sync
+```
+
+This is why you might see zone files unchanged after running `nsupdate` — the updates exist
+in the journal and in-memory, but the master files are not rewritten until an explicit
+sync or BIND's internal flushing occurs (which is not tied to your scripts).
+
 ## DNS Queries
 
 ```bash
