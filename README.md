@@ -80,12 +80,17 @@ docker exec ns1 rndc zonestatus lab.internal
 ## Logs
 
 ```bash
+# Pebble daemon/startup events (what Docker captures by default)
 docker compose logs -f ns1
+
+# BIND service logs collected by Pebble for dns-server
+docker exec ns1 pebble logs -f
 ```
 
-`named` runs with `-g`, so logs are emitted to container stderr/stdout.
-On the `ubuntu/bind9:9.20-26.04_edge` rock image, this is the default service behavior;
-no `command` override is required in `compose.yaml`.
+On this rock image, `pebble logs` shows detailed `named` output (dns-server service stream)
+while `docker compose logs` shows only Pebble daemon events.
+`named` runs with `-g` (the rock default), which suppresses any `logging {}` config;
+no `named.conf.logging` file is needed.
 
 ## Tear Down
 
@@ -103,7 +108,6 @@ config/
   named.conf.options           # ACL, listen-on, recursion=no
   named.conf.controls          # rndc channel
   named.conf.local             # zone declarations + update-policy
-  named.conf.logging           # query and general logs
   tsig.key                     # TSIG key  [NOT committed]
   rndc.key                     # rndc key  [NOT committed]
   rndc.conf                    # rndc client config [NOT committed]
