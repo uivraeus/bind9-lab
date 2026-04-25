@@ -1,0 +1,39 @@
+networks:
+  dnslab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+          gateway: 172.28.0.1
+
+services:
+  ns1:
+    image: ubuntu/bind9:9.18-22.04_beta
+    container_name: ns1
+    restart: unless-stopped
+    command: ["-u", "bind", "-g"]
+    volumes:
+      - ./config/named.conf:/etc/bind/named.conf:ro
+      - ./config:/etc/bind/conf.d:ro
+      - ./zones:/etc/bind/zones:ro
+      - bind_journal:/var/lib/bind
+      - bind_cache:/var/cache/bind
+    networks:
+      dnslab:
+        ipv4_address: 172.28.0.2
+
+  client:
+    image: ubuntu:22.04
+    container_name: client
+    entrypoint: ["/bin/sleep", "infinity"]
+    volumes:
+      - ./scripts:/scripts:ro
+    networks:
+      dnslab:
+        ipv4_address: 172.28.0.10
+    depends_on:
+      - ns1
+
+volumes:
+  bind_journal:
+  bind_cache:

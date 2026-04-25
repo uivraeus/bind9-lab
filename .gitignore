@@ -1,0 +1,12 @@
+# keys and generated secrets — never commit
+config/tsig.key
+config/rndc.key
+config/rndc.conf
+
+# Docker volumes / runtime
+*.jnl
+*.bak
+
+# Editor
+.DS_Store
+*.swp
