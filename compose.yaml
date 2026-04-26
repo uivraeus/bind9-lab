@@ -11,8 +11,8 @@ services:
     image: busybox
     user: "0:0"
     environment:
-      - TARGET_UID=${UID:-1000}
-      - TARGET_GID=${GID:-1000}
+      - TARGET_UID=${TARGET_UID:-9970}
+      - TARGET_GID=${TARGET_GID:-9970}
     volumes:
       - ./zones:/zones-seed:ro
       - bind_zones:/etc/bind/zones
@@ -22,7 +22,7 @@ services:
   ns1:
     image: ${BIND9_IMAGE}
     container_name: ns1
-    user: "${UID:-1000}:${GID:-1000}"
+    user: "bind"
     depends_on:
       init-perms:
         condition: service_completed_successfully
