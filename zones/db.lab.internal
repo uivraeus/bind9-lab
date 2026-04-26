@@ -1,16 +1,11 @@
-$ORIGIN lab.internal.
-$TTL 60
-
-@   IN  SOA ns1.lab.internal. hostmaster.lab.internal. (
-            2026042501  ; serial (YYYYMMDDnn)
-            300         ; refresh
-            60          ; retry
-            604800      ; expire
-            60 )        ; negative TTL
-
-; Name servers
-@       IN  NS  ns1.lab.internal.
-
-; Hosts
-ns1     IN  A   172.28.0.2
-client  IN  A   172.28.0.10
+$TTL 60	; 1 minute
+lab.internal.		IN SOA	ns1.lab.internal. hostmaster.lab.internal. (
+				2026042505 ; serial
+				300        ; refresh (5 minutes)
+				60         ; retry (1 minute)
+				604800     ; expire (1 week)
+				60         ; minimum (1 minute)
+				)
+			NS	ns1.lab.internal.
+client.lab.internal.	A	172.28.0.10
+ns1.lab.internal.	A	172.28.0.2
