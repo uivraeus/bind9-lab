@@ -14,9 +14,10 @@ services:
       - TARGET_UID=${UID:-1000}
       - TARGET_GID=${GID:-1000}
     volumes:
-      - bind_journal:/var/lib/bind
+      - ./zones:/zones-seed:ro
+      - bind_zones:/etc/bind/zones
       - bind_cache:/var/cache/bind
-    command: sh -c 'chown -R "$$TARGET_UID:$$TARGET_GID" /var/lib/bind /var/cache/bind'
+    command: sh -c 'cp /zones-seed/* /etc/bind/zones/ && chown -R "$$TARGET_UID:$$TARGET_GID" /etc/bind/zones /var/cache/bind'
 
   ns1:
     image: ${BIND9_IMAGE}
@@ -29,8 +30,7 @@ services:
     volumes:
       - ./config/named.conf:/etc/bind/named.conf:ro
       - ./config:/etc/bind/conf.d:ro
-      - ./zones:/etc/bind/zones
-      - bind_journal:/var/lib/bind
+      - bind_zones:/etc/bind/zones
       - bind_cache:/var/cache/bind
     networks:
       dnslab:
@@ -60,5 +60,5 @@ services:
       - ns1
 
 volumes:
-  bind_journal:
+  bind_zones:
   bind_cache:

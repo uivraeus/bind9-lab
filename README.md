@@ -28,10 +28,6 @@ disposable container using the same image as `ns1`.
 **Client container** — DNS tools are installed automatically on startup by a small
 entrypoint wrapper in `compose.yaml`.
 
-**Dynamic update journals** — zone `journal` files are configured under
-`/var/cache/bind` (writable in this image), so dynamic updates work without
-requiring write access to the mounted `zones/` source directory.
-
 ## Quick Start
 
 ```bash
@@ -60,18 +56,22 @@ docker exec -it client bash
 /scripts/nsupdate-del.sh web 172.28.0.20
 ```
 
-**Note on zone file persistence:** Dynamic updates are applied immediately in memory and
-logged to the zone journal (`.jnl` files under `bind_journal` volume), so DNS queries see
-them instantly. However, changes are not always flushed back to the text zone files
-(`zones/db.*`) immediately. To sync journal changes to zone files:
+**Zone file lifecycle** — `./zones/` contains the authoritative zone source and is tracked
+in git. At startup, `init-perms` copies these files into the `bind_zones` Docker volume
+that `ns1` mounts read-write. All runtime state (journals, `rndc sync` results) stays
+inside the volume and never touches the working tree.
 
+To reset to the committed baseline:
 ```bash
-docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf sync
+./lab-down.sh          # removes containers and volumes
+./lab-up.sh            # re-seeds bind_zones from ./zones/
 ```
 
-This is why you might see zone files unchanged after running `nsupdate` — the updates exist
-in the journal and in-memory, but the master files are not rewritten until an explicit
-sync or BIND's internal flushing occurs (which is not tied to your scripts).
+To inspect the live zone state (including dynamic updates flushed back by sync):
+```bash
+docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf sync
+docker exec ns1 pebble pull /etc/bind/zones/db.lab.internal /proc/self/fd/1
+```
 
 ## DNS Queries
 
@@ -113,8 +113,7 @@ no `named.conf.logging` file is needed.
 ## Tear Down
 
 ```bash
-./lab-down.sh           # stop; keep named volumes
-./lab-down.sh --wipe    # stop and delete volumes
+./lab-down.sh           # stop and delete containers + volumes
 ```
 
 ## Key Files
@@ -130,8 +129,8 @@ config/
   rndc.key                     # rndc key  [NOT committed]
   rndc.conf                    # rndc client config [NOT committed]
 zones/
-  db.lab.internal              # forward zone
-  db.172.28.0                  # reverse zone
+  db.lab.internal              # forward zone (seed — never written at runtime)
+  db.172.28.0                  # reverse zone (seed — never written at runtime)
 scripts/
   gen-keys.sh                  # key generation (run on host)
   nsupdate-add.sh              # add A+PTR (run in client)
