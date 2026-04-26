@@ -4,8 +4,7 @@ zone "lab.internal" {
     file "/etc/bind/zones/db.lab.internal";
     allow-query { labnet; };
     update-policy {
-        grant tsig-update-key name *.lab.internal. A TXT;
-        grant tsig-update-key name *.lab.internal. PTR;
+        grant tsig-update-key subdomain lab.internal. A TXT;
     };
 };
 
@@ -15,6 +14,6 @@ zone "0.28.172.in-addr.arpa" {
     file "/etc/bind/zones/db.172.28.0";
     allow-query { labnet; };
     update-policy {
-        grant tsig-update-key zonesub PTR;
+        grant tsig-update-key subdomain 0.28.172.in-addr.arpa. PTR;
     };
 };

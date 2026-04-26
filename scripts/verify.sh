@@ -11,6 +11,32 @@ ok()   { echo "  [PASS] $*"; ((++PASS)); }
 fail() { echo "  [FAIL] $*"; ((++FAIL)); }
 hdr()  { echo; echo "-- $* --"; }
 
+wait_for_client_dns_tools() {
+    local timeout_s=120
+    local elapsed=0
+
+    hdr "client readiness"
+    while (( elapsed < timeout_s )); do
+        if docker exec client sh -lc 'command -v dig >/dev/null 2>&1 && command -v nsupdate >/dev/null 2>&1'; then
+            ok "client dns tools ready (dig/nsupdate)"
+            return 0
+        fi
+        sleep 1
+        ((elapsed+=1))
+    done
+
+    fail "client dns tools not ready after ${timeout_s}s"
+    return 1
+}
+
+wait_for_client_dns_tools || {
+    echo
+    echo "??????????????????????????????????"
+    echo "  Results: ${PASS} passed, ${FAIL} failed"
+    echo "??????????????????????????????????"
+    exit 1
+}
+
 # -- 1. named-checkconf -------------------------------------------------------
 hdr "named-checkconf"
 if docker exec ns1 named-checkconf /etc/bind/named.conf 2>&1; then

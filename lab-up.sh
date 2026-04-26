@@ -8,6 +8,8 @@ echo "==> Generating key material (idempotent)..."
 "$SCRIPT_DIR/scripts/gen-keys.sh"
 
 echo "==> Starting lab..."
+GID=$(id -g)
+export UID GID
 docker compose -f "$SCRIPT_DIR/compose.yaml" up -d
 
 echo ""

@@ -7,14 +7,29 @@ networks:
           gateway: 172.28.0.1
 
 services:
+  init-perms:
+    image: busybox
+    user: "0:0"
+    environment:
+      - TARGET_UID=${UID:-1000}
+      - TARGET_GID=${GID:-1000}
+    volumes:
+      - bind_journal:/var/lib/bind
+      - bind_cache:/var/cache/bind
+    command: sh -c 'chown -R "$$TARGET_UID:$$TARGET_GID" /var/lib/bind /var/cache/bind'
+
   ns1:
     image: ${BIND9_IMAGE}
     container_name: ns1
+    user: "${UID:-1000}:${GID:-1000}"
+    depends_on:
+      init-perms:
+        condition: service_completed_successfully
     restart: unless-stopped
     volumes:
       - ./config/named.conf:/etc/bind/named.conf:ro
       - ./config:/etc/bind/conf.d:ro
-      - ./zones:/etc/bind/zones:ro
+      - ./zones:/etc/bind/zones
       - bind_journal:/var/lib/bind
       - bind_cache:/var/cache/bind
     networks:
@@ -24,7 +39,17 @@ services:
   client:
     image: ubuntu:22.04
     container_name: client
-    entrypoint: ["/bin/sleep", "infinity"]
+    entrypoint:
+      - /bin/bash
+      - -lc
+      - |
+        set -e
+        export DEBIAN_FRONTEND=noninteractive
+        if ! command -v dig >/dev/null 2>&1; then
+          apt-get update -qq
+          apt-get install -y -qq dnsutils
+        fi
+        exec sleep infinity
     volumes:
       - ./scripts:/scripts:ro
       - ./config:/etc/bind/conf.d:ro

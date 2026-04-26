@@ -25,11 +25,12 @@ A reproducible local DNS lab using Docker Compose with:
 No `bind9` or `bind9utils` packages are required on the host — `rndc-confgen` runs inside a
 disposable container using the same image as `ns1`.
 
-**Client container** — the `ubuntu:22.04` image does not include DNS tools; install them after first start:
-  ```bash
-  docker exec client apt-get update -qq && docker exec client apt-get install -y dnsutils
-  ```
-  Or add an `entrypoint` wrapper in `compose.yaml` to install on startup.
+**Client container** — DNS tools are installed automatically on startup by a small
+entrypoint wrapper in `compose.yaml`.
+
+**Dynamic update journals** — zone `journal` files are configured under
+`/var/cache/bind` (writable in this image), so dynamic updates work without
+requiring write access to the mounted `zones/` source directory.
 
 ## Quick Start
 
@@ -40,7 +41,11 @@ disposable container using the same image as `ns1`.
 # 2. Verify
 docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf status
 docker exec ns1 named-checkconf /etc/bind/named.conf
+./scripts/verify.sh
 ```
+
+`scripts/verify.sh` now waits (bounded timeout) for DNS tools in `client` before running checks,
+so immediate post-start runs are deterministic.
 
 ## Dynamic Updates (from client)
 
@@ -187,7 +192,7 @@ and the update client as a file, and referenced by name in `update-policy`:
 
 ```
 update-policy {
-    grant tsig-update-key name *.lab.internal. A TXT;
+  grant tsig-update-key subdomain lab.internal. A TXT;
 };
 ```
 
