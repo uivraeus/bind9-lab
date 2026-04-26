@@ -16,11 +16,11 @@ IFS='.' read -r o1 o2 o3 o4 <<< "$IP"
 REVERSE_ZONE="${o3}.${o2}.${o1}.in-addr.arpa"
 PTR_NAME="${o4}.${REVERSE_ZONE}."
 
-echo "==> Removing A  : ${NAME}.${ZONE_FWD}."
+echo "==> Removing A  : ${NAME}.${ZONE_FWD}.  →  ${IP}"
 nsupdate -k "$TSIG_KEY" <<EOF
 server $NAMESERVER
 zone $ZONE_FWD
-update delete ${NAME}.${ZONE_FWD}. A
+update delete ${NAME}.${ZONE_FWD}. A ${IP}
 send
 EOF
 
