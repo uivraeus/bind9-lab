@@ -3,6 +3,13 @@ config/tsig.key
 config/rndc.key
 config/rndc.conf
 
+# Terraform runtime artifacts
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/terraform.tfvars
+
 # Editor
 .DS_Store
 *.swp

@@ -73,6 +73,79 @@ docker exec ns1 rndc -c /etc/bind/conf.d/rndc.conf sync
 docker exec ns1 pebble pull /etc/bind/zones/db.lab.internal /proc/self/fd/1
 ```
 
+## Declarative Zone Management with Terraform
+
+For **infrastructure-as-code tracking and auditing** of zone updates, this lab includes
+a [HashiCorp DNS provider](https://registry.terraform.io/providers/hashicorp/dns/latest/docs)
+configuration that manages records declaratively:
+
+```bash
+# Shell into client as your host user (avoids root-owned files under terraform/)
+docker exec -it -u "$(id -u):$(id -g)" client bash
+
+# Set up Terraform variables from the mounted TSIG key
+source /scripts/tf-env.sh
+
+# Plan changes (shows what will be added/updated/removed)
+cd /terraform && terraform plan
+
+# Apply changes (idempotent — safe to re-run)
+terraform apply -auto-approve
+
+# View current state
+terraform show
+```
+
+### How It Works
+
+**File:** `terraform/main.tf`
+- Defines DNS records as Terraform resources (A records, PTR records, etc.)
+- Uses TSIG authentication via the [dns provider](https://registry.terraform.io/providers/hashicorp/dns/latest/docs)
+- Updates are identical to `nsupdate` — RFC 2136 dynamic updates to `ns1`
+
+**File:** `scripts/tf-env.sh`
+- Extracts the TSIG shared secret from `/etc/bind/conf.d/tsig.key`
+- Exports it as `TF_VAR_dns_key_secret` environment variable
+- **Secret never stored in `terraform.tfstate`** (uses Terraform 1.2+ ephemeral variables)
+
+### Adding or Modifying Records
+
+Edit the `locals` block at the top of `terraform/main.tf`. Both forward and reverse
+records are derived automatically from the map:
+
+```hcl
+locals {
+  hosts = {
+    "ulf" = { addresses = ["172.28.0.100"] }
+    "web" = { addresses = ["172.28.0.20", "172.28.0.21"] }
+  }
+}
+```
+
+Then apply:
+```bash
+cd /terraform && terraform plan && terraform apply -auto-approve
+```
+
+### Benefits
+
+- **Auditability:** All zone changes tracked in git (via changes to `main.tf`)
+- **Idempotency:** Running `terraform apply` multiple times is safe
+- **Separation:** Infrastructure code (git) separate from dynamic state (Terraform state)
+- **Security:** TSIG secret never persisted in `terraform.tfstate` (ephemeral variable)
+
+### Resetting Terraform State
+
+To reset to a blank state (e.g., testing fresh deployments):
+
+```bash
+docker exec -u "$(id -u):$(id -g)" client bash -c 'cd /terraform && rm -rf terraform.tfstate* .terraform*'
+```
+
+This removes Terraform's knowledge of existing records. The next `terraform apply` will
+re-create them based on the current `main.tf`. (DNS records themselves on `ns1` are
+unaffected; only Terraform's record of them is cleared.)
+
 ## DNS Queries
 
 ```bash
@@ -131,10 +204,15 @@ config/
 zones/
   db.lab.internal              # forward zone (seed — never written at runtime)
   db.172.28.0                  # reverse zone (seed — never written at runtime)
+terraform/
+  main.tf                      # DNS resource declarations (A, PTR, etc.)
+  terraform.tfstate            # Terraform state [NOT committed; ephemeral secret]
 scripts/
   gen-keys.sh                  # key generation (run on host)
-  nsupdate-add.sh              # add A+PTR (run in client)
-  nsupdate-del.sh              # remove A+PTR (run in client)
+  client-init.sh               # client entrypoint (dnsutils + Terraform setup)
+  nsupdate-add.sh              # add A+PTR via nsupdate (imperative)
+  nsupdate-del.sh              # remove A+PTR via nsupdate (imperative)
+  tf-env.sh                    # export TSIG secret for Terraform
 lab-up.sh                      # start helper
 lab-down.sh                    # stop helper
 ```

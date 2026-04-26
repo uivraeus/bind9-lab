@@ -39,20 +39,11 @@ services:
   client:
     image: ubuntu:22.04
     container_name: client
-    entrypoint:
-      - /bin/bash
-      - -lc
-      - |
-        set -e
-        export DEBIAN_FRONTEND=noninteractive
-        if ! command -v dig >/dev/null 2>&1; then
-          apt-get update -qq
-          apt-get install -y -qq dnsutils
-        fi
-        exec sleep infinity
+    entrypoint: /scripts/client-init.sh
     volumes:
       - ./scripts:/scripts:ro
       - ./config:/etc/bind/conf.d:ro
+      - ./terraform:/terraform
     networks:
       dnslab:
         ipv4_address: 172.28.0.10
